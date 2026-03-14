@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HITSTER – Happy Hardcore Edition</title>
+  <meta name="description" content="Hitster kaartspel clone – Happy Hardcore versie met Spotify integratie">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ─── LOADING ──────────────────────────────────────────────── -->
+<div id="screen-loading" class="screen">
+  <div class="spinner"></div>
+  <span>Verbinding maken met Spotify...</span>
+</div>
+
+<!-- ─── LANDING ──────────────────────────────────────────────── -->
+<div id="screen-landing" class="screen active">
+  <div class="landing-logo">
+    <div class="emoji-row">🎵🎶⚡🎵🎶</div>
+    <h1 class="neon-title">HITSTER</h1>
+    <p class="subtitle">Happy Hardcore Edition</p>
+  </div>
+
+  <p class="landing-desc">
+    Bouw jouw <strong>tijdlijn van happy hardcore hits</strong>! Raad het jaar
+    van elk nummer en plaats het op de juiste plek. De eerste speler met
+    <strong>10 kaarten</strong> in de juiste volgorde wint!
+  </p>
+
+  <div class="source-badges">
+    <span id="spotify-status-badge" class="spotify-badge disconnected">⚠️ Spotify</span>
+    <span id="yt-status-badge" class="yt-badge disconnected">⚠️ YouTube</span>
+  </div>
+
+  <div class="landing-actions">
+    <button class="btn btn-neon" id="btn-start">▶ Spel starten</button>
+    <button class="btn btn-cyan" id="btn-spotify-setup">🎧 Muziek koppelen</button>
+  </div>
+
+  <div class="rules-card">
+    <h3>📋 Spelregels</h3>
+    <ol>
+      <li>Elke speler begint met <strong>1 kaart</strong> (met jaar zichtbaar)</li>
+      <li>Je beurt: er wordt een <strong>nieuw nummer</strong> gespeeld</li>
+      <li>Raad <strong>wanneer</strong> dit nummer uitkwam door het te plaatsen in jouw tijdlijn</li>
+      <li>Goed geplaatst → kaart behoudt je. Fout → kaart weg</li>
+      <li>Eerste met <strong>10 kaarten</strong> in de juiste volgorde wint!</li>
+    </ol>
+  </div>
+</div>
+
+<!-- ─── MUZIEK SETUP ───────────────────────────────────────────── -->
+<div id="screen-spotify-setup" class="screen">
+  <div class="setup-header">
+    <button class="btn btn-secondary" id="btn-back-landing">← Terug</button>
+    <h2>🎧 Muziek koppelen</h2>
+  </div>
+
+  <div id="file-protocol-warning" style="display:none; background:rgba(255,190,11,0.12); border:1px solid var(--yellow); border-radius:12px; padding:1rem 1.25rem; max-width:640px; width:100%;">
+    <strong style="color:var(--yellow);">⚠️ Verkeerd geopend!</strong>
+    <p style="color:var(--text-muted); font-size:0.88rem; margin-top:0.4rem; line-height:1.7;">
+      Spotify werkt <strong>alleen</strong> via <code style="color:var(--cyan)">http://localhost</code>.
+      Dubbelklik op <code style="color:var(--cyan)">START.bat</code> om de server te starten.
+      YouTube werkt wel via file://.
+    </p>
+  </div>
+
+  <!-- Bron voorkeur -->
+  <div class="music-source-picker" style="max-width:640px; width:100%;">
+    <p class="setup-section-title">Muziekbron voorkeur</p>
+    <div class="source-options">
+      <label class="source-option">
+        <input type="radio" name="music_source" value="auto" checked>
+        <span>🔀 Automatisch (Spotify eerst, dan YouTube)</span>
+      </label>
+      <label class="source-option">
+        <input type="radio" name="music_source" value="spotify">
+        <span>🟢 Altijd Spotify</span>
+      </label>
+      <label class="source-option">
+        <input type="radio" name="music_source" value="youtube">
+        <span>🔴 Altijd YouTube</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- ── SPOTIFY ─────────────────────────────────── -->
+  <div class="music-provider-card" style="max-width:640px; width:100%;">
+    <div class="provider-header">
+      <span class="provider-logo spotify-logo">🟢</span>
+      <h3>Spotify</h3>
+      <span id="spotify-status-badge-setup" class="spotify-badge disconnected">Niet verbonden</span>
+    </div>
+
+    <div class="spotify-instructions">
+      <ol>
+        <li>Start het spel via <strong>START.bat</strong> (vereist voor Spotify OAuth)</li>
+        <li>Ga naar <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> → <strong>Create app</strong></li>
+        <li>Vink aan: <strong>Web API</strong> + <strong>Web Playback SDK</strong></li>
+        <li>Voeg als <strong>Redirect URI</strong> exact toe: <code id="current-url-display">http://localhost:8888/</code></li>
+        <li>Kopieer jouw <strong>Client ID</strong> en plak hieronder</li>
+      </ol>
+    </div>
+
+    <div class="input-group" style="margin-top:0.75rem;">
+      <label for="input-client-id">Spotify Client ID</label>
+      <input type="text" id="input-client-id" placeholder="Plak Client ID (32 tekens)..." autocomplete="off" spellcheck="false">
+    </div>
+    <div class="spotify-action-row" style="margin-top:0.6rem;">
+      <button class="btn btn-neon" id="btn-connect-spotify">🔗 Verbinden</button>
+      <button class="btn btn-secondary" id="btn-logout-spotify">Uitloggen</button>
+    </div>
+    <p style="color:var(--text-muted); font-size:0.78rem; margin-top:0.5rem;">
+      Premium = volledig nummer · Gratis = 30s preview
+    </p>
+  </div>
+
+  <!-- ── YOUTUBE ─────────────────────────────────── -->
+  <div class="music-provider-card" style="max-width:640px; width:100%;">
+    <div class="provider-header">
+      <span class="provider-logo yt-logo">🔴</span>
+      <h3>YouTube</h3>
+      <span id="yt-status-badge-setup" class="yt-badge disconnected">Niet verbonden</span>
+    </div>
+
+    <div class="spotify-instructions">
+      <ol>
+        <li>Ga naar <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a></li>
+        <li>Maak een project aan (of selecteer een bestaand)</li>
+        <li>Zoek <strong>"YouTube Data API v3"</strong> → klik <strong>Enable</strong></li>
+        <li>Ga naar <strong>Credentials</strong> → <strong>Create credentials</strong> → <strong>API key</strong></li>
+        <li>Kopieer de sleutel en plak hieronder</li>
+      </ol>
+      <p style="color:var(--text-muted); font-size:0.8rem; margin-top:0.5rem;">
+        Gratis: 10.000 zoekacties/dag — meer dan genoeg voor een avond spelen.
+      </p>
+    </div>
+
+    <div class="input-group" style="margin-top:0.75rem;">
+      <label for="input-yt-key">YouTube Data API v3 sleutel</label>
+      <input type="text" id="input-yt-key" placeholder="Plak API-sleutel (AIza...)..." autocomplete="off" spellcheck="false">
+    </div>
+    <div class="spotify-action-row" style="margin-top:0.6rem;">
+      <button class="btn btn-yt" id="btn-save-yt-key">💾 Sleutel opslaan</button>
+      <button class="btn btn-secondary" id="btn-remove-yt-key">Verwijderen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SETUP ─────────────────────────────────────────────────── -->
+<div id="screen-setup" class="screen">
+  <div class="setup-header" style="margin-bottom: 0.5rem;">
+    <button class="btn btn-secondary" id="btn-back-from-setup">← Terug</button>
+    <h2 style="color: var(--pink);">🎮 Spel instellen</h2>
+  </div>
+
+  <!-- Editie selector -->
+  <div class="setup-section edition-section" style="max-width:600px; width:100%;">
+    <p class="setup-section-title">🎵 Kies een editie</p>
+    <div id="edition-grid" class="edition-grid"></div>
+  </div>
+
+  <div class="setup-section" style="max-width:500px; width:100%;">
+    <p class="setup-section-title">Aantal spelers</p>
+    <div class="counter-row">
+      <button class="counter-btn" id="btn-dec-players">−</button>
+      <span id="player-count-display">2</span>
+      <button class="counter-btn" id="btn-inc-players">+</button>
+    </div>
+    <div id="player-inputs"></div>
+  </div>
+
+  <!-- Spelmode -->
+  <div class="setup-section" style="max-width:500px; width:100%;">
+    <p class="setup-section-title">Spelmode</p>
+    <div class="mode-options">
+
+      <label class="mode-option">
+        <input type="radio" name="game_mode" value="original" checked>
+        <div class="mode-card">
+          <span class="mode-icon">🎵</span>
+          <span class="mode-name">Original</span>
+          <span class="mode-tokens">2 🪙</span>
+        </div>
+        <div class="mode-balloon">
+          <div class="balloon-title">🎵 Original</div>
+          <ul>
+            <li>Start met <strong>2 tokens</strong></li>
+            <li>Raad artiest + titel na plaatsen → <strong>+1 token</strong></li>
+            <li>Skip een nummer → <strong>−1 token</strong></li>
+            <li>3 tokens inwisselen → <strong>gratis kaart</strong></li>
+            <li>Uitdagen = HITSTER roepen → <strong>−1 token</strong></li>
+          </ul>
+          <div class="balloon-tip">Ideaal voor beginners!</div>
+        </div>
+      </label>
+
+      <label class="mode-option">
+        <input type="radio" name="game_mode" value="pro">
+        <div class="mode-card">
+          <span class="mode-icon">🎤</span>
+          <span class="mode-name">Pro</span>
+          <span class="mode-tokens">5 🪙</span>
+        </div>
+        <div class="mode-balloon">
+          <div class="balloon-title">🎤 Pro</div>
+          <ul>
+            <li>Start met <strong>5 tokens</strong></li>
+            <li>Je <strong>moet</strong> artiest + titel noemen om de kaart te houden</li>
+            <li>Ook bij uitdagen: artiest + titel vereist</li>
+            <li>Geen tokens verdienen</li>
+          </ul>
+          <div class="balloon-tip">Voor muziekkenners!</div>
+        </div>
+      </label>
+
+      <label class="mode-option">
+        <input type="radio" name="game_mode" value="expert">
+        <div class="mode-card">
+          <span class="mode-icon">🏆</span>
+          <span class="mode-name">Expert</span>
+          <span class="mode-tokens">3 🪙</span>
+        </div>
+        <div class="mode-balloon">
+          <div class="balloon-title">🏆 Expert</div>
+          <ul>
+            <li>Start met <strong>3 tokens</strong></li>
+            <li>Je <strong>moet</strong> artiest, titel <em>én</em> exact <strong>jaar</strong> noemen</li>
+            <li>Eén fout = kaart kwijt!</li>
+            <li>Ook bij uitdagen: alles drie vereist</li>
+          </ul>
+          <div class="balloon-tip">Alleen voor echte hitstermeesters! 💀</div>
+        </div>
+      </label>
+
+      <label class="mode-option">
+        <input type="radio" name="game_mode" value="coop">
+        <div class="mode-card">
+          <span class="mode-icon">🤝</span>
+          <span class="mode-name">Coöp</span>
+          <span class="mode-tokens">5 🪙</span>
+        </div>
+        <div class="mode-balloon">
+          <div class="balloon-title">🤝 Coöperatief</div>
+          <ul>
+            <li><strong>Samen</strong> spelen als één team</li>
+            <li><strong>5 gedeelde tokens</strong> voor iedereen</li>
+            <li>Fout geplaatst → <strong>−1 gedeelde token</strong></li>
+            <li>Doel: <strong>10 kaarten</strong> verzamelen vóór de tokens op zijn</li>
+          </ul>
+          <div class="balloon-tip">Samenwerken of samen verliezen! 🫂</div>
+        </div>
+      </label>
+
+    </div>
+    <p id="mode-description" class="mode-desc"></p>
+  </div>
+
+  <div class="setup-section" style="max-width:500px; width:100%;">
+    <p class="setup-section-title">Winconditie</p>
+    <div class="win-condition-row">
+      <label for="cards-to-win">Kaarten nodig om te winnen</label>
+      <select id="cards-to-win">
+        <option value="5">5 kaarten (kort)</option>
+        <option value="10" selected>10 kaarten (normaal)</option>
+        <option value="15">15 kaarten (lang)</option>
+        <option value="20">20 kaarten (epic)</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="btn btn-neon" id="btn-start-game" style="font-size:1.1rem; padding: 0.9rem 3rem;">
+    🎵 Start het spel!
+  </button>
+</div>
+
+<!-- ─── GAME ──────────────────────────────────────────────────── -->
+<div id="screen-game" class="screen">
+  <div id="particles-layer" aria-hidden="true"></div>
+  <header class="game-header">
+    <button class="btn-back-to-menu" id="btn-back-to-menu" title="Terug naar spelopties">
+      ← Menu
+    </button>
+    <span class="game-title-small">🎵 HITSTER HC</span>
+    <button class="btn-fx-toggle" id="btn-fx-toggle" title="Animaties &amp; feitjes aan/uit">⚡ FX</button>
+    <div class="game-turn-info">
+      <span class="role-label dj-label">🎧 DJ:</span>
+      <span id="game-dj-name">—</span>
+      <span class="role-sep">·</span>
+      <span class="role-label placer-label">🃏 Placer:</span>
+      <span id="game-placer-name">—</span>
+      <span class="turn-phase-badge" id="turn-phase"></span>
+    </div>
+  </header>
+  <div id="scores-bar" class="scores-bar-row"></div>
+
+  <div class="game-body">
+    <div class="card-area">
+      <div id="current-card"></div>
+    </div>
+
+    <div class="timeline-area">
+      <div id="player-timeline"></div>
+    </div>
+
+    <div id="action-area"></div>
+    <div id="fun-fact-display" class="fun-fact-display" aria-live="polite"></div>
+  </div>
+</div>
+
+<!-- ─── WIN ───────────────────────────────────────────────────── -->
+<div id="screen-win" class="screen">
+  <canvas id="confetti-canvas"></canvas>
+  <div class="win-content">
+    <div class="win-trophy">🏆</div>
+    <h1 class="neon-title">Winnaar!</h1>
+    <p class="win-subtitle">Gefeliciteerd</p>
+    <div id="winner-name">???</div>
+    <p id="winner-score" class="win-subtitle"></p>
+
+    <div class="standings-card">
+      <p class="standings-title">📊 Eindstand</p>
+      <div id="final-standings"></div>
+    </div>
+
+    <div class="win-actions">
+      <button class="btn btn-neon" id="btn-play-again">🔄 Opnieuw spelen</button>
+      <button class="btn btn-cyan" id="btn-same-players">👥 Zelfde spelers</button>
+      <button class="btn btn-secondary" id="btn-back-home">🏠 Hoofdmenu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── HANDOFF OVERLAY ───────────────────────────────────────── -->
+<div id="handoff-overlay" class="handoff-overlay" style="display:none;" role="dialog" aria-modal="true">
+  <div class="handoff-card">
+    <div class="handoff-emoji">📱</div>
+    <h2 class="handoff-title">Geef de telefoon door!</h2>
+    <div class="handoff-info">
+      <div class="handoff-role">
+        <span class="handoff-label">🎧 DJ – speelt de muziek</span>
+        <span class="handoff-name" id="handoff-dj-name">—</span>
+      </div>
+      <div class="handoff-role">
+        <span class="handoff-label">🃏 Placer – plaatst de kaart</span>
+        <span class="handoff-name" id="handoff-placer-name">—</span>
+      </div>
+    </div>
+    <button class="btn btn-neon handoff-btn" id="btn-handoff-ready">✅ Klaar – Begin beurt!</button>
+  </div>
+</div>
+
+<!-- Zwevende YouTube mini-player (altijd aanwezig in DOM) -->
+<div id="yt-player-container">
+  <div class="yt-player-header">
+    <span class="yt-player-title">▶ YouTube</span>
+    <button class="yt-close-btn" onclick="stopYouTube()" title="Sluiten">✕</button>
+  </div>
+  <div style="position:relative;">
+    <div id="yt-player"></div>
+    <!-- Dekt de videotitel af totdat de kaart geplaatst is -->
+    <div id="yt-title-shield"></div>
+  </div>
+</div>
+
+<!-- Spotify Web Playback SDK -->
+<script src="https://sdk.scdn.co/spotify-player.js"></script>
+
+<script src="js/songs.js"></script>
+<script src="js/editions.js"></script>
+<script src="js/spotify.js"></script>
+<script src="js/youtube.js"></script>
+<script src="js/app.js"></script>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const isFileProtocol = window.location.protocol === 'file:';
+
+    // Toon juiste redirect URI
+    const el = document.getElementById('current-url-display');
+    if (el) {
+      el.textContent = isFileProtocol ? 'http://localhost:8888/' : window.location.origin + '/';
+    }
+
+    // Waarschuwing bij file://
+    const warning = document.getElementById('file-protocol-warning');
+    if (warning && isFileProtocol) warning.style.display = 'block';
+
+    // Init YouTube IFrame API
+    initYouTube();
+  });
+</script>
+</body>
+</html>

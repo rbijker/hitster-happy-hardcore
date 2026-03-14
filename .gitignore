@@ -1,0 +1,8 @@
+# API sleutels en persoonlijke bestanden
+*.rtf
+*.key
+.env
+
+# Windows
+Thumbs.db
+desktop.ini
